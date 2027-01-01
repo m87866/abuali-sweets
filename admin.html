@@ -2,10 +2,13 @@
 <style>body{font:1rem/1.7 Tahoma,sans-serif;background:#1c0d05;color:#f8ecd2;max-width:40rem;margin:auto;padding:1rem}input,button{font:inherit;padding:.4rem;border-radius:.5rem;border:1px solid #dca843}input[type=number]{width:6rem}button{background:#dca843;color:#2a1405;font-weight:700}fieldset{border:1px solid #dca843;border-radius:.8rem;margin:1rem 0}label{display:inline-block;margin:.2rem}img{width:7rem;display:block}#bar{position:sticky;bottom:0;background:#1c0d05;padding:.6rem}</style></head><body>
 <h1>لوحة تحكم المحل</h1>
 <p>حط مفتاح GitHub (Token). متبعتهوش لأي حد.</p><input id="tk" type="password" dir="ltr" size="30" aria-label="Token"> <button id="in">دخول</button>
+<fieldset id="add" hidden><legend>إضافة صنف جديد</legend><p>احفظ أي تعديلات تانية الأول.</p>
+<label>الاسم <input id="an"></label> <label>القسم <input id="ac" list="cats"></label><datalist id="cats"></datalist> <label>السعر (نص كيلو أو القطعة) <input id="ap" type="number" min="0"></label> <label><input id="au" type="checkbox"> بيتباع بالقطعة</label> <label>الوصف <input id="ad" size="30"></label> <label>الصورة <input id="af" type="file" accept="image/*"></label> <button id="ab">أضف الصنف</button></fieldset>
 <div id="list"></div><div id="bar" hidden><button id="save">حفظ التعديلات</button></div><p id="msg" role="status"></p>
 <script>
 const API='https://api.github.com/repos/m87866/abuali-sweets/contents/',$=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
-let D={},sha;
+let D={},sha,names=[];
+const store=async()=>{sha=await put('data.json',b64(JSON.stringify(D)),sha)};
 try{$('tk').value=localStorage.tk||''}catch(e){}
 const gh=(path,opt={})=>fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+$('tk').value.trim(),Accept:'application/vnd.github+json'}});
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
@@ -15,11 +18,16 @@ function field(box,label,type,value){const l=document.createElement('label'),i=d
 $('in').onclick=async()=>{try{say('بحمّل...');
 const me=await gh('index.html');if(!me.ok)throw Error(me.status);
 const r=await gh('data.json');if(r.ok){const j=await r.json();sha=j.sha;D=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}else if(r.status!=404)throw Error(r.status);
-const P=JSON.parse((await (await fetch('index.html?'+Date.now())).text()).match(/const P=(.*?),cart=\[\]/s)[1]);
+let P=JSON.parse((await (await fetch('index.html?'+Date.now())).text()).match(/const P=(.*?),cart=\[\]/s)[1]);
+P=P.concat(D._new||[]);names=P.map(p=>p.n);$('cats').replaceChildren(...[...new Set(P.map(p=>p.c))].map(c=>new Option(c)));$('add').hidden=false;
 try{localStorage.tk=$('tk').value.trim()}catch(e){}
 $('list').replaceChildren(...P.map(p=>{const o=D[p.n]||{},w=o.w||{},s=document.createElement('fieldset'),g=document.createElement('legend'),im=document.createElement('img');g.textContent=p.n;im.src=o.img||p.img;s.append(g,im);
 const pr=field(s,p.u?'سعر القطعة':'نص كيلو','number',o.pr??p.pr),ws=p.u?[]:['ربع كيلو','كيلو إلا ربع','كيلو'].map(k=>[k,field(s,k,'number',w[k]||'')]),off=field(s,'خلص','checkbox',!!o.off),f=field(s,'صورة جديدة','file');f.accept='image/*';
+if((D._new||[]).some(x=>x.n==p.n)){const del=document.createElement('button');del.textContent='مسح الصنف';del.onclick=async()=>{if(del.dataset.ok!='1'){del.dataset.ok='1';del.textContent='دوس تاني للتأكيد';return}try{D._new=D._new.filter(x=>x.n!=p.n);delete D[p.n];await store();s.remove();say('اتمسح ✅')}catch(e){say('المسح فشل. '+e.message)}};s.append(del)}
 s.read=async()=>{const n={pr:+pr.value,off:off.checked,img:o.img,w:{}};ws.forEach(([k,i])=>{if(+i.value)n.w[k]=+i.value});if(f.files[0]){const data=(await shrink(f.files[0])).split(',')[1],path='img-'+Date.now()+'.jpg';await put(path,data);n.img=o.img=path;im.src='data:image/jpeg;base64,'+data;f.value=''}D[p.n]=n};return s}));
 $('bar').hidden=false;say('جاهز. عدّل ودوس حفظ.')}catch(e){say('مقدرتش أدخل. راجع المفتاح والنت. '+e.message)}};
+$('ab').onclick=async()=>{const n=$('an').value.trim(),c=$('ac').value.trim(),f=$('af').files[0];if(!n||!c||!f){say('لازم الاسم والقسم والصورة');return}if(names.includes(n)){say('الاسم ده موجود قبل كده');return}
+$('ab').disabled=true;say('بضيف...');try{const path='img-'+Date.now()+'.jpg';await put(path,(await shrink(f)).split(',')[1]);const item={n,c,pr:+$('ap').value,u:$('au').checked?1:0,d:$('ad').value.trim(),img:path};D._new=[...(D._new||[]),item];try{await store()}catch(e){D._new.pop();throw e}
+['an','ac','ap','ad','af'].forEach(i=>$(i).value='');$('au').checked=false;await $('in').onclick();say('الصنف اتضاف ✅ هيظهر في الموقع بعد دقيقتين.')}catch(e){say('الإضافة فشلت، حدّث الصفحة وجرب تاني. '+e.message)}$('ab').disabled=false};
 $('save').onclick=async()=>{$('save').disabled=true;say('بحفظ...');try{for(const s of $('list').children)await s.read();sha=await put('data.json',b64(JSON.stringify(D)),sha);say('اتحفظ ✅ هيظهر في الموقع بعد دقيقتين.')}catch(e){say('الحفظ فشل، حدّث الصفحة وجرب تاني. '+e.message)}$('save').disabled=false};
 </script></body></html>
