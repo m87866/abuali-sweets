@@ -122,7 +122,7 @@ of.onsubmit=e=>{e.preventDefault();if(!cart.length){$('cart').scrollIntoView();r
 const f=of.elements;let sum=0,unk=false;const lines=cart.map(x=>{const v=price(x);v===null?unk=true:sum+=v;return x.p.n+' - '+x.q+(v===null?' (السعر يتأكد)':' - '+v+' جنيه')});
 const m=['طلب جديد',...lines,'الإجمالي: '+sum+' جنيه'+(unk?' + أصناف سعرها يتأكد':''),'الاسم: '+f.n.value,'الموبايل: '+f.t.value,'الفرع: '+f.b.value,'ميعاد الاستلام: '+f.h.value,'الدفع: '+f.pay.value];
 if(f.pay.value in PAY)m.push('هرفق إسكرين التحويل هنا');
-const d=$('sum'),go=el('a','تأكيد وافتح واتساب','btn'),back=el('button','تعديل الطلب');go.href='https://wa.me/201008364171?text='+encodeURIComponent(m.join('\n'));go.target='_blank';go.rel='noopener';back.onclick=()=>d.close();go.onclick=()=>d.close();d.replaceChildren(el('h2','ملخص طلبك'),...m.slice(1).map(t=>el('p',t)),go,' ',back);d.showModal()};
+const d=$('sum'),go=el('a','تأكيد وافتح واتساب','btn'),back=el('button','تعديل الطلب');go.href='https://wa.me/2'+(window.SHOP||'01008364171')+'?text='+encodeURIComponent(m.join('\n'));go.target='_blank';go.rel='noopener';back.onclick=()=>d.close();go.onclick=()=>d.close();d.replaceChildren(el('h2','ملخص طلبك'),...m.slice(1).map(t=>el('p',t)),go,' ',back);d.showModal()};
 </script><script>
 for(let i=0;i<16;i++){const s=document.createElement('span');s.className='spark';s.textContent='✦';s.setAttribute('aria-hidden','true');s.style.cssText='left:'+Math.random()*96+'%;animation-delay:'+Math.random()*6+'s;font-size:'+(8+Math.random()*12)+'px';document.querySelector('header').append(s)}
 if('IntersectionObserver'in window){const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}));document.querySelectorAll('main>h2,.info,figure,.branch,.tile').forEach(e=>{e.classList.add('rv');io.observe(e)})}
@@ -136,8 +136,4 @@ q('#order').before(make('<h2>سر الطعم</h2><div class="info">'+Object.entr
 q('#menu').before(make('<div class="posters" style="margin-top:2rem"><div class="poster"><i>🎂</i><b>أفراحكم أحلى</b>تورت بكل المقاسات والطعوم لكل مناسبة</div><div class="poster eid"><i>✨</i><b>سنة جديدة حلوة</b>ابدأ 2027 بطبق هريسة من أبو علي</div></div>'));
 q('footer').prepend(make('<p class="slogan">حلاوتك عند أبو علي</p>'))})();
 </script><dialog id="sum"></dialog>
-<script>
-fetch('data.json?'+Date.now()).then(r=>r.ok?r.json():{}).then(D=>{(D._new||[]).forEach(x=>{P.push({...x});if([...$('tabs').children].some(b=>b.textContent==x.c))return;const b=el('button',x.c);b.setAttribute('aria-pressed',false);b.onclick=()=>{[...$('tabs').children].forEach(y=>y.setAttribute('aria-pressed',y==b));show(x.c)};$('tabs').append(b)});P.forEach(p=>{const o=D[p.n];if(!o)return;if(o.pr!=null)p.pr=o.pr;if(o.w)p.w=o.w;if(o.img)p.img=o.img;p.off=o.off});
-const mark=()=>document.querySelectorAll('#grid article').forEach(a=>{const p=P.find(x=>x.n==a.querySelector('h3').textContent);if(!p.off||a.classList.contains('gone'))return;a.classList.add('gone');a.children[1].querySelectorAll('select,button:not(.flip),a').forEach(e=>e.remove());a.children[1].append(el('p','خلص دلوقتي','price'))});
-new MutationObserver(mark).observe($('grid'),{childList:true});show('الكل')}).catch(()=>{});
-</script></body></html>
+<script src="site.js"></script></body></html>

@@ -1,33 +1,52 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لوحة تحكم أبو علي</title>
-<style>body{font:1rem/1.7 Tahoma,sans-serif;background:#1c0d05;color:#f8ecd2;max-width:40rem;margin:auto;padding:1rem}input,button{font:inherit;padding:.4rem;border-radius:.5rem;border:1px solid #dca843}input[type=number]{width:6rem}button{background:#dca843;color:#2a1405;font-weight:700}fieldset{border:1px solid #dca843;border-radius:.8rem;margin:1rem 0}label{display:inline-block;margin:.2rem}img{width:7rem;display:block}#bar{position:sticky;bottom:0;background:#1c0d05;padding:.6rem}</style></head><body>
-<h1>لوحة تحكم المحل</h1>
-<p>حط مفتاح GitHub (Token). متبعتهوش لأي حد.</p><input id="tk" type="password" dir="ltr" size="30" aria-label="Token"> <button id="in">دخول</button>
-<fieldset id="add" hidden><legend>إضافة صنف جديد</legend><p>احفظ أي تعديلات تانية الأول.</p>
-<label>الاسم <input id="an"></label> <label>القسم <input id="ac" list="cats"></label><datalist id="cats"></datalist> <label>السعر (نص كيلو أو القطعة) <input id="ap" type="number" min="0"></label> <label><input id="au" type="checkbox"> بيتباع بالقطعة</label> <label>الوصف <input id="ad" size="30"></label> <label>الصورة <input id="af" type="file" accept="image/*"></label> <button id="ab">أضف الصنف</button></fieldset>
-<div id="list"></div><div id="bar" hidden><button id="save">حفظ التعديلات</button></div><p id="msg" role="status"></p>
+<style>body{font:1rem/1.6 Tahoma,sans-serif;background:#1c0d05;color:#f8ecd2;max-width:44rem;margin:auto;padding:1rem}input,select,textarea,button{font:inherit;padding:.4rem;border-radius:.5rem;border:1px solid #dca843}button{background:#dca843;color:#2a1405;font-weight:700;margin:.15rem}details{border:1px solid #dca84377;border-radius:.6rem;margin:.5rem 0;padding:.5rem}label{display:block;margin:.4rem 0}label input:not([type=checkbox]),textarea,label select{width:100%;box-sizing:border-box}img{max-width:6rem;display:block}nav,#bar{position:sticky;background:#1c0d05;padding:.4rem 0}nav{top:0}#bar{bottom:0}</style></head><body>
+<h1>لوحة تحكم المحل</h1><div id="login"><p>مفتاح GitHub (متبعتهوش لحد)</p><input id="tk" type="password" dir="ltr" aria-label="Token"> <button id="in">دخول</button></div>
+<nav id="tabs"></nav><main id="main"></main>
+<div id="bar" hidden><button id="pv">معاينة</button><button id="pub">نشر التعديلات</button><button id="drop">تجاهل المسودة</button></div><p id="msg" role="status"></p>
 <script>
-const API='https://api.github.com/repos/m87866/abuali-sweets/contents/',$=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
-let D={},sha,names=[];
-const store=async()=>{sha=await put('data.json',b64(JSON.stringify(D)),sha)};
+const API='https://api.github.com/repos/m87866/abuali-sweets/contents/',$=i=>document.getElementById(i),say=t=>$('msg').textContent=t,E=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+let D,sha,tab='items',files=[];
 try{$('tk').value=localStorage.tk||''}catch(e){}
-const gh=(path,opt={})=>fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+$('tk').value.trim(),Accept:'application/vnd.github+json'}});
-const b64=s=>btoa(unescape(encodeURIComponent(s)));
-async function put(path,content,s){const r=await gh(path,{method:'PUT',body:JSON.stringify({message:'تعديل من لوحة التحكم',content,sha:s})});if(!r.ok)throw Error(r.status);return (await r.json()).content.sha}
-const shrink=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};i.onerror=no;i.src=URL.createObjectURL(f)});
-function field(box,label,type,value){const l=document.createElement('label'),i=document.createElement('input');i.type=type;if(type=='checkbox')i.checked=value;else if(type!='file')i.value=value;l.append(label+' ',i);box.append(l);return i}
-$('in').onclick=async()=>{try{say('بحمّل...');
-const me=await gh('index.html');if(!me.ok)throw Error(me.status);
-const r=await gh('data.json');if(r.ok){const j=await r.json();sha=j.sha;D=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}else if(r.status!=404)throw Error(r.status);
-let P=JSON.parse((await (await fetch('index.html?'+Date.now())).text()).match(/const P=(.*?),cart=\[\]/s)[1]);
-P=P.concat(D._new||[]);names=P.map(p=>p.n);$('cats').replaceChildren(...[...new Set(P.map(p=>p.c))].map(c=>new Option(c)));$('add').hidden=false;
-try{localStorage.tk=$('tk').value.trim()}catch(e){}
-$('list').replaceChildren(...P.map(p=>{const o=D[p.n]||{},w=o.w||{},s=document.createElement('fieldset'),g=document.createElement('legend'),im=document.createElement('img');g.textContent=p.n;im.src=o.img||p.img;s.append(g,im);
-const pr=field(s,p.u?'سعر القطعة':'نص كيلو','number',o.pr??p.pr),ws=p.u?[]:['ربع كيلو','كيلو إلا ربع','كيلو'].map(k=>[k,field(s,k,'number',w[k]||'')]),off=field(s,'خلص','checkbox',!!o.off),f=field(s,'صورة جديدة','file');f.accept='image/*';
-if((D._new||[]).some(x=>x.n==p.n)){const del=document.createElement('button');del.textContent='مسح الصنف';del.onclick=async()=>{if(del.dataset.ok!='1'){del.dataset.ok='1';del.textContent='دوس تاني للتأكيد';return}try{D._new=D._new.filter(x=>x.n!=p.n);delete D[p.n];await store();s.remove();say('اتمسح ✅')}catch(e){say('المسح فشل. '+e.message)}};s.append(del)}
-s.read=async()=>{const n={pr:+pr.value,off:off.checked,img:o.img,w:{}};ws.forEach(([k,i])=>{if(+i.value)n.w[k]=+i.value});if(f.files[0]){const data=(await shrink(f.files[0])).split(',')[1],path='img-'+Date.now()+'.jpg';await put(path,data);n.img=o.img=path;im.src='data:image/jpeg;base64,'+data;f.value=''}D[p.n]=n};return s}));
-$('bar').hidden=false;say('جاهز. عدّل ودوس حفظ.')}catch(e){say('مقدرتش أدخل. راجع المفتاح والنت. '+e.message)}};
-$('ab').onclick=async()=>{const n=$('an').value.trim(),c=$('ac').value.trim(),f=$('af').files[0];if(!n||!c||!f){say('لازم الاسم والقسم والصورة');return}if(names.includes(n)){say('الاسم ده موجود قبل كده');return}
-$('ab').disabled=true;say('بضيف...');try{const path='img-'+Date.now()+'.jpg';await put(path,(await shrink(f)).split(',')[1]);const item={n,c,pr:+$('ap').value,u:$('au').checked?1:0,d:$('ad').value.trim(),img:path};D._new=[...(D._new||[]),item];try{await store()}catch(e){D._new.pop();throw e}
-['an','ac','ap','ad','af'].forEach(i=>$(i).value='');$('au').checked=false;await $('in').onclick();say('الصنف اتضاف ✅ هيظهر في الموقع بعد دقيقتين.')}catch(e){say('الإضافة فشلت، حدّث الصفحة وجرب تاني. '+e.message)}$('ab').disabled=false};
-$('save').onclick=async()=>{$('save').disabled=true;say('بحفظ...');try{for(const s of $('list').children)await s.read();sha=await put('data.json',b64(JSON.stringify(D)),sha);say('اتحفظ ✅ هيظهر في الموقع بعد دقيقتين.')}catch(e){say('الحفظ فشل، حدّث الصفحة وجرب تاني. '+e.message)}$('save').disabled=false};
+const gh=(p,o={})=>fetch(API+p,{...o,cache:'no-store',headers:{Authorization:'Bearer '+$('tk').value.trim(),Accept:'application/vnd.github+json'}});
+const ok=async r=>{if(!r.ok)throw Error(r.status);return r.json()};
+const draft=()=>{try{localStorage.abuDraft=JSON.stringify(D);return true}catch(e){say('مساحة المسودة اتملت، انشر التعديلات.');return false}};
+const shrink=f=>new Promise((y,n)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=E('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);y(c.toDataURL(f.type=='image/png'?'image/png':'image/jpeg',.8))};i.onerror=n;i.src=URL.createObjectURL(f)});
+const S={items:['الأصناف',[['n','الاسم'],['c','التصنيف'],['d','الوصف','area'],['pr','سعر نص الكيلو أو القطعة (0 = اتصل)','number'],['u','بيتباع بالقطعة','check'],['w.ربع كيلو','سعر الربع','number'],['w.كيلو إلا ربع','سعر كيلو إلا ربع','number'],['w.كيلو','سعر الكيلو','number'],['off','خلص (المخزون)','check'],['img','الصورة','img']]],
+gallery:['معرض الصور',[['title','العنوان'],['img','الصورة','img']]],
+branches:['الفروع والمواعيد',[['name','اسم الفرع'],['addr','العنوان'],['phone','التليفون'],['map','رابط الخريطة (https)'],['from','بيفتح','time'],['to','بيقفل','time'],['off','الإجازة الأسبوعية','day'],['holiday','إجازات تانية (اكتبها)']]],
+offers:['العروض',[['title','اسم العرض'],['item','الصنف','item'],['pct','الخصم %','number'],['from','من يوم','date'],['to','لحد يوم','date']]],
+banners:['المناسبات',[['title','العنوان'],['text','الكلام'],['icon','رمز (🌙 🎉)'],['img','صورة البانر (اختياري)','img'],['green','لون أخضر','check'],['on','ظاهر في الموقع','check']]],
+home:['الصفحة الرئيسية',[['title','اسم المحل'],['sub','السطر اللي تحته'],['since','من سنة'],['tape','الشريط المتحرك'],['aboutTitle','عنوان الوصف'],['about','الوصف','area'],['slogan','عبارة آخر الموقع'],['phone','رقم الطلبات والتحويل'],['bg','لون الخلفية (غامق)','color'],['gold','لون العناوين والزراير','color'],['logo','اللوجو','img']]],
+images:['الصور القديمة'],orders:['الطلبات']};
+function form(o,fields){const box=E('div');for(const [k,label,type] of fields){const [a,b]=k.split('.'),get=()=>b?(o[a]||{})[b]:o[a],set=v=>{if(b){o[a]=o[a]||{};if(v)o[a][b]=+v;else delete o[a][b]}else o[a]=v;draft()};
+const l=E('label',label+' ');let i;
+if(type=='area'){i=E('textarea');i.value=get()||''}
+else if(type=='day'||type=='item'){i=E('select');const opts=type=='day'?[['','مفيش'],...['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map((d,n)=>[n,d])]:[['','كل الأصناف'],...D.items.map(p=>[p.n,p.n])];opts.forEach(([v,t])=>i.add(new Option(t,v)));i.value=get()??''}
+else{i=E('input');i.type={check:'checkbox',img:'file',number:'number',date:'date',time:'time',color:'color'}[type]||'text';if(type=='check')i.checked=!!get();else if(type=='img')i.accept='image/*';else i.value=get()??(type=='color'?(k=='bg'?'#130904':'#dca843'):'')}
+i.onchange=async()=>{if(type=='img'){if(!i.files[0])return;set(await shrink(i.files[0]));draw()}else set(type=='check'?i.checked:i.value)};
+l.append(i);box.append(l);if(type=='img'&&get()){const m=E('img');m.src=get();box.append(m)}}return box}
+function draw(open){$('tabs').replaceChildren(...Object.entries(S).map(([k,[n]])=>{const b=E('button',n);if(k==tab)b.style.outline='3px solid #fff';b.onclick=()=>{tab=k;draw()};return b}));
+const m=$('main');m.replaceChildren();
+if(tab=='orders'){m.append(E('p','الطلبات بتوصلك على واتساب ومش بتتحفظ في الموقع، فمفيش قايمة ولا حالات هنا. استخدم علامات التصنيف في واتساب بيزنس (جديد، بيتجهز، اتسلم).'));return}
+if(tab=='images'){const used=JSON.stringify(D);const old=files.filter(f=>!used.includes(f.name));m.append(E('p',old.length?'صور مش مستخدمة في أي مكان:':'مفيش صور قديمة.'),...old.map(f=>{const d=E('div'),i=E('img'),b=E('button','احذف');i.src=f.name;b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='دوس تاني للتأكيد';return}try{await ok(await gh(f.name,{method:'DELETE',body:JSON.stringify({message:'حذف صورة',sha:f.sha})}));files=files.filter(x=>x!=f);draw()}catch(e){say('الحذف فشل '+e.message)}};d.append(i,b);return d}));return}
+if(tab=='home'){m.append(form(D.home,S.home[1]));return}
+const add=E('button','+ إضافة');add.onclick=()=>{D[tab].push(tab=='items'?{n:'صنف جديد',c:'حلويات',pr:0}:tab=='branches'?{name:'فرع جديد',from:'16:00',to:'23:59',off:''}:{title:'',on:false});draft();draw(D[tab].length-1)};m.append(add);
+D[tab].forEach((o,n)=>{const d=E('details'),s=E('summary',o.n||o.name||o.title||'جديد'),del=E('button','حذف');d.open=n===open;
+d.ontoggle=()=>{if(d.open&&d.children.length==1){del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='دوس تاني للتأكيد';return}D[tab].splice(n,1);draft();draw()};d.append(form(o,S[tab][1]),del)}};d.append(s);m.append(d)})}
+async function load(){const r=await gh('data.json');let old={};if(r.ok){const j=await r.json();sha=j.sha;old=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}else if(r.status!=404)throw Error(r.status);
+const page=new DOMParser().parseFromString(await (await fetch('index.html?'+Date.now())).text(),'text/html'),code=[...page.scripts].map(s=>s.textContent).join('\n'),t=s=>page.querySelector(s)?.textContent||'';
+const P=JSON.parse(code.match(/const P=(.*?),cart=\[\]/s)[1]);
+D=old.v==2?old:{v:2,items:P.concat(old._new||[]).map(p=>({...p,...old[p.n]})),offers:[],
+gallery:[...page.querySelectorAll('.gallery figure')].map(f=>({title:f.textContent,img:f.querySelector('img').getAttribute('src')})),
+branches:[['فرع كوم حمادة','البحيرة، كوم حمادة، أبو الخاوي'],['فرع بريجات','البحيرة، بريجات']].map(([name,addr])=>({name,addr,phone:'01008364171',map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addr),from:'16:00',to:'23:59',off:''})),
+banners:[{icon:'🎂',title:'أفراحكم أحلى',text:'تورت بكل المقاسات والطعوم',on:true},{icon:'🌙',title:'رمضان كريم',text:'حلّي لمتكم من عند أبو علي',on:false},{icon:'🎉',title:'كل سنة وأنتم طيبين',text:'فرحة العيد مع أبو علي',green:true,on:false}],
+home:{title:t('header h1'),sub:t('header p:not(.since)'),since:t('.since'),tape:'من قلب الفرن لحد عندك',aboutTitle:t('section.info h2'),about:t('section.info p'),slogan:'حلاوتك عند أبو علي',phone:'01008364171'}}}
+$('in').onclick=async()=>{try{say('بحمّل...');await ok(await gh('index.html'));files=(await ok(await gh(''))).filter(f=>f.name.startsWith('img-'));await load();
+let had=false;try{localStorage.tk=$('tk').value.trim();if(localStorage.abuDraft){const x=JSON.parse(localStorage.abuDraft);if(x.v==2){D=x;had=true}}}catch(e){}
+$('login').hidden=true;$('bar').hidden=false;draw();say(had?'فتحت المسودة اللي لسه متنشرتش.':'جاهز.')}catch(e){say('مقدرتش أدخل. راجع المفتاح والنت. '+e.message)}};
+$('pv').onclick=()=>{if(draft())open('index.html?preview=1','_blank')};
+$('drop').onclick=async()=>{try{localStorage.removeItem('abuDraft');await load();draw();say('رجعت للمنشور.')}catch(e){say('فشل '+e.message)}};
+async function up(o){for(const k in o){const v=o[k];if(v&&typeof v=='object')await up(v);else if(typeof v=='string'&&v.startsWith('data:image')){const name='img-'+Date.now()+(v.startsWith('data:image/png')?'.png':'.jpg');const j=await ok(await gh(name,{method:'PUT',body:JSON.stringify({message:'صورة',content:v.split(',')[1]})}));o[k]=name;files.push({name,sha:j.content.sha});draft()}}}
+$('pub').onclick=async()=>{const names=D.items.map(p=>p.n.trim());if(names.some((n,i)=>!n||names.indexOf(n)!=i)){say('فيه صنف من غير اسم أو اسم متكرر.');return}
+$('pub').disabled=true;say('بنشر... متقفلش الصفحة.');try{await up(D);const j=await ok(await gh('data.json',{method:'PUT',body:JSON.stringify({message:'نشر التعديلات',sha,content:btoa(unescape(encodeURIComponent(JSON.stringify(D))))})}));sha=j.content.sha;localStorage.removeItem('abuDraft');draw();say('اتنشر ✅ هيظهر للزوار بعد دقيقتين.')}catch(e){say('النشر فشل، مسودتك محفوظة. '+e.message)}$('pub').disabled=false};
 </script></body></html>
