@@ -10,7 +10,7 @@ try{$('tk').value=localStorage.tk||''}catch(e){}
 const gh=(p,o={})=>fetch(API+p,{...o,cache:'no-store',headers:{Authorization:'Bearer '+$('tk').value.trim(),Accept:'application/vnd.github+json'}});
 const ok=async r=>{if(!r.ok)throw Error(r.status);return r.json()};
 const draft=()=>{try{localStorage.abuDraft=JSON.stringify(D);return true}catch(e){say('مساحة المسودة اتملت، انشر التعديلات.');return false}};
-const shrink=f=>new Promise((y,n)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=E('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);y(c.toDataURL(f.type=='image/png'?'image/png':'image/jpeg',.8))};i.onerror=n;i.src=URL.createObjectURL(f)});
+const shrink=f=>new Promise((y,n)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,600/Math.max(i.width,i.height)),c=E('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);y(c.toDataURL(f.type=='image/png'?'image/png':'image/jpeg',.75))};i.onerror=n;i.src=URL.createObjectURL(f)});
 const S={items:['الأصناف',[['n','الاسم'],['c','التصنيف'],['d','الوصف','area'],['pr','سعر نص الكيلو أو القطعة (0 = اتصل)','number'],['u','بيتباع بالقطعة','check'],['w.ربع كيلو','سعر الربع','number'],['w.كيلو إلا ربع','سعر كيلو إلا ربع','number'],['w.كيلو','سعر الكيلو','number'],['off','خلص (المخزون)','check'],['img','الصورة','img']]],
 gallery:['معرض الصور',[['title','العنوان'],['img','الصورة','img']]],
 branches:['الفروع والمواعيد',[['name','اسم الفرع'],['addr','العنوان'],['phone','التليفون'],['map','رابط الخريطة (https)'],['from','بيفتح','time'],['to','بيقفل','time'],['off','الإجازة الأسبوعية','day'],['holiday','إجازات تانية (اكتبها)']]],
@@ -34,6 +34,7 @@ const add=E('button','+ إضافة');add.onclick=()=>{D[tab].push(tab=='items'?{
 D[tab].forEach((o,n)=>{const d=E('details'),s=E('summary',o.n||o.name||o.title||'جديد'),del=E('button','حذف');d.open=n===open;
 d.ontoggle=()=>{if(d.open&&d.children.length==1){del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='دوس تاني للتأكيد';return}D[tab].splice(n,1);draft();draw()};d.append(form(o,S[tab][1]),del)}};d.append(s);m.append(d)})}
 async function load(){const r=await gh('data.json');let old={};if(r.ok){const j=await r.json();sha=j.sha;old=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}else if(r.status!=404)throw Error(r.status);
+if(old.v==2){D=old;return}
 const page=new DOMParser().parseFromString(await (await fetch('index.html?'+Date.now())).text(),'text/html'),code=[...page.scripts].map(s=>s.textContent).join('\n'),t=s=>page.querySelector(s)?.textContent||'';
 const P=JSON.parse(code.match(/const P=(.*?),cart=\[\]/s)[1]);
 D=old.v==2?old:{v:2,items:P.concat(old._new||[]).map(p=>({...p,...old[p.n]})),offers:[],
@@ -41,7 +42,7 @@ gallery:[...page.querySelectorAll('.gallery figure')].map(f=>({title:f.textConte
 branches:[['فرع كوم حمادة','البحيرة، كوم حمادة، أبو الخاوي'],['فرع بريجات','البحيرة، بريجات']].map(([name,addr])=>({name,addr,phone:'01008364171',map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addr),from:'16:00',to:'23:59',off:''})),
 banners:[{icon:'🎂',title:'أفراحكم أحلى',text:'تورت بكل المقاسات والطعوم',on:true},{icon:'🌙',title:'رمضان كريم',text:'حلّي لمتكم من عند أبو علي',on:false},{icon:'🎉',title:'كل سنة وأنتم طيبين',text:'فرحة العيد مع أبو علي',green:true,on:false}],
 home:{title:t('header h1'),sub:t('header p:not(.since)'),since:t('.since'),tape:'من قلب الفرن لحد عندك',aboutTitle:t('section.info h2'),about:t('section.info p'),slogan:'حلاوتك عند أبو علي',phone:'01008364171'}}}
-$('in').onclick=async()=>{try{say('بحمّل...');await ok(await gh('index.html'));files=(await ok(await gh(''))).filter(f=>f.name.startsWith('img-'));await load();
+$('in').onclick=async()=>{try{say('بحمّل...');files=(await ok(await gh(''))).filter(f=>f.name.startsWith('img-'));await load();
 let had=false;try{localStorage.tk=$('tk').value.trim();if(localStorage.abuDraft){const x=JSON.parse(localStorage.abuDraft);if(x.v==2){D=x;had=true}}}catch(e){}
 $('login').hidden=true;$('bar').hidden=false;draw();say(had?'فتحت المسودة اللي لسه متنشرتش.':'جاهز.')}catch(e){say('مقدرتش أدخل. راجع المفتاح والنت. '+e.message)}};
 $('pv').onclick=()=>{if(draft())open('index.html?preview=1','_blank')};
