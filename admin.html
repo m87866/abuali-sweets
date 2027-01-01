@@ -14,6 +14,7 @@ const shrink=f=>new Promise((y,n)=>{const i=new Image;i.onload=()=>{const k=Math
 const S={items:['الأصناف',[['n','الاسم'],['c','التصنيف'],['d','الوصف','area'],['pr','سعر نص الكيلو أو القطعة (0 = اتصل)','number'],['u','بيتباع بالقطعة','check'],['w.ربع كيلو','سعر الربع','number'],['w.كيلو إلا ربع','سعر كيلو إلا ربع','number'],['w.كيلو','سعر الكيلو','number'],['off','خلص (المخزون)','check'],['img','الصورة','img']]],
 gallery:['معرض الصور',[['title','العنوان'],['img','الصورة','img']]],
 branches:['الفروع والمواعيد',[['name','اسم الفرع'],['addr','العنوان'],['phone','التليفون'],['map','رابط الخريطة (https)'],['from','بيفتح','time'],['to','بيقفل','time'],['off','الإجازة الأسبوعية','day'],['holiday','إجازات تانية (اكتبها)']]],
+sizes:['أحجام التورت',[['title','الحجم أو عدد الأشخاص']]],flavors:['نكهات التورت',[['title','النكهة']]],
 offers:['العروض',[['title','اسم العرض'],['item','الصنف','item'],['pct','الخصم %','number'],['from','من يوم','date'],['to','لحد يوم','date']]],
 banners:['المناسبات',[['title','العنوان'],['text','الكلام'],['icon','رمز (🌙 🎉)'],['img','صورة البانر (اختياري)','img'],['green','لون أخضر','check'],['on','ظاهر في الموقع','check']]],
 home:['الصفحة الرئيسية',[['title','اسم المحل'],['sub','السطر اللي تحته'],['since','من سنة'],['tape','الشريط المتحرك'],['aboutTitle','عنوان الوصف'],['about','الوصف','area'],['slogan','عبارة آخر الموقع'],['phone','رقم الطلبات والتحويل'],['bg','لون الخلفية (غامق)','color'],['gold','لون العناوين والزراير','color'],['logo','اللوجو','img']]],
@@ -25,7 +26,8 @@ else if(type=='day'||type=='item'){i=E('select');const opts=type=='day'?[['','م
 else{i=E('input');i.type={check:'checkbox',img:'file',number:'number',date:'date',time:'time',color:'color'}[type]||'text';if(type=='check')i.checked=!!get();else if(type=='img')i.accept='image/*';else i.value=get()??(type=='color'?(k=='bg'?'#130904':'#dca843'):'')}
 i.onchange=async()=>{if(type=='img'){if(!i.files[0])return;set(await shrink(i.files[0]));draw()}else set(type=='check'?i.checked:i.value)};
 l.append(i);box.append(l);if(type=='img'&&get()){const m=E('img');m.src=get();box.append(m)}}return box}
-function draw(open){$('tabs').replaceChildren(...Object.entries(S).map(([k,[n]])=>{const b=E('button',n);if(k==tab)b.style.outline='3px solid #fff';b.onclick=()=>{tab=k;draw()};return b}));
+function draw(open){D.sizes=D.sizes||['6–8 أشخاص', '10–12 شخص', '15–20 شخص', '25 شخص أو أكتر'].map(title=>({title}));D.flavors=D.flavors||['شوكولاتة', 'فانيليا', 'كراميل', 'ريد فيلفت'].map(title=>({title}));
+$('tabs').replaceChildren(...Object.entries(S).map(([k,[n]])=>{const b=E('button',n);if(k==tab)b.style.outline='3px solid #fff';b.onclick=()=>{tab=k;draw()};return b}));
 const m=$('main');m.replaceChildren();
 if(tab=='orders'){m.append(E('p','الطلبات بتوصلك على واتساب ومش بتتحفظ في الموقع، فمفيش قايمة ولا حالات هنا. استخدم علامات التصنيف في واتساب بيزنس (جديد، بيتجهز، اتسلم).'));return}
 if(tab=='images'){const used=JSON.stringify(D);const old=files.filter(f=>!used.includes(f.name));m.append(E('p',old.length?'صور مش مستخدمة في أي مكان:':'مفيش صور قديمة.'),...old.map(f=>{const d=E('div'),i=E('img'),b=E('button','احذف');i.src=f.name;b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='دوس تاني للتأكيد';return}try{await ok(await gh(f.name,{method:'DELETE',body:JSON.stringify({message:'حذف صورة',sha:f.sha})}));files=files.filter(x=>x!=f);draw()}catch(e){say('الحذف فشل '+e.message)}};d.append(i,b);return d}));return}
